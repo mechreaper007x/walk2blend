@@ -1,11 +1,13 @@
 # Changelog
 
+## v0.2.0 — 2026-12-20
+- **1-click Google Colab T4 notebook** (`notebooks/walk2blend_demo.ipynb`) + **Open in Colab** README badge
+- **`walk2blend draft`** (`walk2blend/draft_layout.py`): auto-draft `layout.json` from video contact sheets via zero-key prompt pack or `GEMINI_API_KEY` Vision + automatic waypoint collision repair
+- **`walk2blend colmap`** (`walk2blend/colmap_import.py`): closes Issue `#1` by converting COLMAP sparse `images.txt` 6-DoF poses directly into Blender Z-up keyframes
+- **Dynamic generalized `build_scene_v3.py`**: derives North window wall stubs, baseboards, outlets, cove soffits, ceiling fixtures, pantry seams, and preview shots from any room dimensions in `layout.json`
+- **Second built-in preset**: `examples/studio_apartment/layout.json` (collision-checked, `0` hits)
+- **FastMCP server upgraded to 10 tools** (`draft_layout_from_sheets`, `import_colmap_camera` added)
+- **CI expanded** to validate both presets, COLMAP round-trip conversion, auto-repair collision logic, and notebook JSON
+
 ## v0.1.0 — 2026-12-20
-- Initial public release of `walk2blend`:
-  - Unified CLI (`walk2blend env|scan|validate|textures|bundle|fetch|qc`)
-  - Blender 4.2.3 Cycles photoreal office builder (`build_scene_v3.py`) with CC0 PolyHaven 2K PBR fetch, corner AO, cove LED soffits, sculpted ergonomic mesh chairs, hero multi-part pantry, UI screen textures, and `FOG_GLOW` glare
-  - Google Colab T4 runner with `OPTIX` + **GPU `OPENIMAGEDENOISE`** (6.6× speedup over CPU default)
-  - Resilient REST MP4 poller (`colab_wait_fetch.py`) with PyAV frame-count validation
-  - Auto-discovered AI Agent Skill (`.agents/skills/walk2blend/SKILL.md`)
-  - FastMCP Stdio Server (`mcp_server/server.py`) with 8 tools
-  - Verified self-contained office example (`examples/office_v3/`) with 0 camera collisions across 553 sampled points
+- Initial public release of `walk2blend` (CLI + Blender 4.2 Cycles v3 builder + Colab T4 GPU OIDN runner + REST poller + Skill + FastMCP server)

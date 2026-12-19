@@ -1,0 +1,47 @@
+{
+  "room": {
+    "width_x": 4.60,
+    "length_y": 8.40,
+    "height_z": 2.75,
+    "tile_size": 0.60
+  },
+  "solid_blocks": [
+    {"name": "Pantry_Divider", "x1": 1.65, "y1": 6.00, "x2": 1.90, "y2": 8.40}
+  ],
+  "windows_north": [
+    {"name": "Studio_NW_Window", "x1": 0.25, "x2": 1.45, "mullions": []},
+    {"name": "Studio_Main_Window", "x1": 2.10, "x2": 4.35, "mullions": [2.85, 3.60]}
+  ],
+  "glass_partitions": [
+    {"name": "Focus_Pod_Fixed", "p1": [2.50, 2.40], "p2": [4.60, 2.40], "type": "fixed"},
+    {"name": "Focus_Pod_Door", "hinge": [2.50, 2.40], "width": 0.88, "angle_deg": -22.0, "type": "door"}
+  ],
+  "desks": [
+    {"id": "S1", "x1": 0.04, "y1": 1.80, "x2": 0.74, "y2": 3.20, "z_top": 0.75, "facing": "W", "device": "laptop", "worker": null},
+    {"id": "S2", "x1": 0.04, "y1": 3.55, "x2": 0.74, "y2": 4.95, "z_top": 0.75, "facing": "W", "device": "monitor", "worker": null},
+    {"id": "P_Pod", "x1": 3.20, "y1": 0.65, "x2": 3.90, "y2": 1.95, "z_top": 0.75, "facing": "W", "device": "laptop", "worker": null},
+    {"id": "Hero_Desk", "x1": 2.55, "y1": 6.50, "x2": 4.05, "y2": 7.25, "z_top": 0.75, "facing": "S", "device": "laptop_plant", "worker": null}
+  ],
+  "pantry": {
+    "id": "P1", "x1": 0.02, "y1": 6.10, "x2": 0.56, "y2": 8.05, "z_top": 0.90,
+    "sink_y": 6.45, "coffee_y": 7.05, "printer_y": 7.65
+  },
+  "camera": {
+    "eye_height_z": 1.40,
+    "res_x": 720,
+    "res_y": 1280,
+    "fps": 24,
+    "duration_s": 18.0,
+    "lens_mm": 16.5,
+    "keyframes": [
+      [0.0,  1.50, 0.55,   6.0, -3.0],
+      [3.0,  1.65, 2.20,  14.0, -3.0],
+      [6.0,  1.85, 4.10,   8.0, -2.0],
+      [9.0,  2.25, 5.45,  22.0, -3.0],
+      [11.5, 1.22, 5.55, -28.0, -5.0],
+      [14.0, 1.18, 6.45, -38.0, -7.0],
+      [16.0, 1.25, 5.40, 178.0, -3.0],
+      [18.0, 1.55, 3.60, 180.0, -3.0]
+    ]
+  }
+}

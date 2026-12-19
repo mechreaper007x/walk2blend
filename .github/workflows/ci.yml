@@ -15,18 +15,45 @@ jobs:
           python-version: "3.11"
       - name: Compile Python modules
         run: python -m compileall -q walk2blend mcp_server .agents/skills/walk2blend/scripts
-      - name: Validate example layout JSON (collision audit)
-        run: python -m walk2blend.cli validate examples/office_v3/layout.json --clearance 0.20 --samples 24
+      - name: Validate built-in layout presets (collision audit)
+        run: |
+          python -m walk2blend.cli validate examples/office_v3/layout.json --clearance 0.20 --samples 24
+          python -m walk2blend.cli validate examples/studio_apartment/layout.json --clearance 0.20 --samples 24
+      - name: Verify COLMAP importer, draft auto-repair, and Colab notebook JSON
+        run: |
+          python -c "
+          import json, tempfile, os
+          from walk2blend.colmap_import import parse_colmap_images_txt, colmap_to_keyframes
+          from walk2blend.draft_layout import auto_repair_collisions, build_prompt
+          nb = json.load(open('notebooks/walk2blend_demo.ipynb', encoding='utf-8'))
+          assert nb['nbformat'] == 4 and len(nb['cells']) >= 3
+          sample = '# Image list\n1 1 0 0 0 0 0 0 1 f0001.jpg\n\n2 1 0 0 0 0 0 -2 1 f0002.jpg\n\n'
+          with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False) as f:
+              f.write(sample); p = f.name
+          try:
+              poses = parse_colmap_images_txt(p)
+              kfs = colmap_to_keyframes(poses, 10.0, scale=1.0, origin_xy=(1.5, 0.5))
+              assert len(kfs) == 2 and abs(kfs[1][2] - 2.5) < 0.01, kfs
+          finally:
+              os.remove(p)
+          cfg = json.load(open('examples/office_v3/layout.json', encoding='utf-8'))
+          cfg['camera']['keyframes'][0][1] = 0.20
+          cfg['camera']['keyframes'][0][2] = 2.50
+          fixed = auto_repair_collisions(cfg)
+          assert fixed['camera']['keyframes'][0][1] >= 0.90, fixed['camera']['keyframes'][0]
+          assert 'room' in build_prompt(15.0)
+          print('All unit checks passed.')
+          "
       - name: Secret hygiene scan
         run: |
           python -c "
-          import os, re, sys
+          import os, re
           pat = re.compile(r'(hf_[A-Za-z0-9]{10,}|KGAT_[A-Za-z0-9]{10,}|wl_live_[A-Za-z0-9]{10,}|nvapi-[A-Za-z0-9]{10,}|4/0Ab[A-Za-z0-9_-]{10,})')
           bad = []
           for r, ds, fs in os.walk('.'):
               ds[:] = [d for d in ds if d != '.git']
               for fn in fs:
-                  if fn.endswith(('.py', '.md', '.json', '.yml', '.toml')):
+                  if fn.endswith(('.py', '.md', '.json', '.yml', '.toml', '.ipynb')):
                       p = os.path.join(r, fn)
                       if pat.search(open(p, encoding='utf-8', errors='ignore').read()):
                           bad.append(p)

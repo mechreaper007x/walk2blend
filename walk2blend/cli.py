@@ -75,6 +75,24 @@ def main(argv=None):
     p_qc.add_argument("--out", required=True)
     p_qc.add_argument("--qc-dir", default="qc_out")
 
+    p_dr = sub.add_parser("draft", help="Auto-draft layout.json (prompt pack or Gemini Vision + auto-repair)")
+    p_dr.add_argument("--sheets", nargs="*", default=[])
+    p_dr.add_argument("--duration", type=float, required=True)
+    p_dr.add_argument("--out", required=True)
+    p_dr.add_argument("--mode", choices=["prompt", "gemini"], default="prompt")
+    p_dr.add_argument("--model", default="gemini-2.5-flash")
+
+    p_cm = sub.add_parser("colmap", help="Import COLMAP sparse images.txt camera poses into layout.json")
+    p_cm.add_argument("--images-txt", required=True)
+    p_cm.add_argument("--layout", required=True)
+    p_cm.add_argument("--out", default="")
+    p_cm.add_argument("--scale", type=float, default=1.0)
+    p_cm.add_argument("--origin-x", type=float, default=1.4)
+    p_cm.add_argument("--origin-y", type=float, default=0.6)
+    p_cm.add_argument("--rotate-deg", type=float, default=0.0)
+    p_cm.add_argument("--coord-mode", choices=["colmap_y_down", "blender_z_up"], default="colmap_y_down")
+    p_cm.add_argument("--max-keyframes", type=int, default=48)
+
     args = ap.parse_args(argv)
     if args.cmd == "env":
         _cmd_env(args)
@@ -101,6 +119,15 @@ def main(argv=None):
     elif args.cmd == "qc":
         from .mux_and_qc import mux_and_qc
         print(json.dumps(mux_and_qc(args.video, args.audio, args.out, args.qc_dir), indent=2))
+    elif args.cmd == "draft":
+        from .draft_layout import draft_layout
+        print(json.dumps(draft_layout(args.sheets, args.duration, args.out, args.mode, args.model), indent=2))
+    elif args.cmd == "colmap":
+        from .colmap_import import import_colmap_into_layout
+        print(json.dumps(import_colmap_into_layout(
+            args.images_txt, args.layout, args.out, args.scale,
+            (args.origin_x, args.origin_y), args.rotate_deg, args.coord_mode, args.max_keyframes,
+        ), indent=2))
 
 
 if __name__ == "__main__":

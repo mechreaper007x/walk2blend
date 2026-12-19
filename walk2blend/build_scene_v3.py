@@ -542,24 +542,27 @@ MAT_NOTEBOOK = make_principled("NotebookCover", (0.14, 0.18, 0.24, 1.0), 0.72)
 add_box("Floor", -0.1, -0.1, -0.05, RM_W + 0.1, RM_L + 0.1, 0.0, MAT_CARPET, COL_ARCH)
 add_box("Wall_West", -0.15, -0.15, 0.0, 0.0, RM_L + 0.15, RM_H, MAT_WALL, COL_ARCH)
 add_box("Wall_East", RM_W, -0.15, 0.0, RM_W + 0.15, RM_L + 0.15, RM_H, MAT_WALL, COL_ARCH)
-add_box("Wall_NW_Stub", -0.15, RM_L, 0.0, 0.25, RM_L + 0.15, RM_H, MAT_WALL, COL_ARCH)
-add_box("Wall_N_Mid_Stub", 1.65, RM_L, 0.0, 2.30, RM_L + 0.15, RM_H, MAT_WALL, COL_ARCH)
-add_box("Wall_NE_Stub", 4.70, RM_L, 0.0, RM_W + 0.15, RM_L + 0.15, RM_H, MAT_WALL, COL_ARCH)
+# Derive North window wall stubs dynamically from CFG["windows_north"] so ANY room layout works!
+nw_sorted = sorted(CFG.get("windows_north", []), key=lambda w: w["x1"])
+cursor_x = -0.15
+for i_w, wn in enumerate(nw_sorted):
+    if wn["x1"] > cursor_x + 0.01:
+        add_box(f"Wall_N_Stub_{i_w}", cursor_x, RM_L, 0.0, wn["x1"], RM_L + 0.15, RM_H, MAT_WALL, COL_ARCH)
+    cursor_x = max(cursor_x, wn["x2"])
+if RM_W + 0.15 > cursor_x + 0.01:
+    add_box("Wall_N_Stub_End", cursor_x, RM_L, 0.0, RM_W + 0.15, RM_L + 0.15, RM_H, MAT_WALL, COL_ARCH)
 for sb in CFG["solid_blocks"]:
     add_box(sb["name"], sb["x1"], sb["y1"], 0.0, sb["x2"], sb["y2"], RM_H, MAT_WALL, COL_ARCH, bevel=0.005)
 
-# Clean crisp 9cm baseboards
-for nm, coords in [
-    ("BB_West_S", (0.0, 0.0, 0.0, 0.015, 6.00, 0.09)),
-    ("BB_West_N", (0.0, 8.40, 0.0, 0.015, RM_L, 0.09)),
-    ("BB_East", (RM_W - 0.015, 0.0, 0.0, RM_W, RM_L, 0.09)),
-    ("BB_Col_E", (1.15, 6.00, 0.0, 1.165, 8.40, 0.09)),
-    ("BB_Col_S", (0.0, 5.985, 0.0, 1.15, 6.00, 0.09)),
-    ("BB_Col_N", (0.0, 8.40, 0.0, 1.15, 8.415, 0.09)),
-    ("BB_Div_W", (1.935, 8.40, 0.0, 1.95, RM_L, 0.09)),
-    ("BB_Div_E", (2.20, 8.40, 0.0, 2.215, RM_L, 0.09)),
-]:
-    add_box(nm, *coords, MAT_BASEBOARD, COL_ARCH, bevel=0.002)
+# Clean crisp 9cm baseboards (dynamic outer walls + solid blocks)
+add_box("BB_West", 0.0, 0.0, 0.0, 0.015, RM_L, 0.09, MAT_BASEBOARD, COL_ARCH, bevel=0.002)
+add_box("BB_East", RM_W - 0.015, 0.0, 0.0, RM_W, RM_L, 0.09, MAT_BASEBOARD, COL_ARCH, bevel=0.002)
+for sb in CFG["solid_blocks"]:
+    sn = sb["name"]
+    add_box(f"BB_{sn}_E", sb["x2"], sb["y1"], 0.0, sb["x2"] + 0.015, sb["y2"], 0.09, MAT_BASEBOARD, COL_ARCH, bevel=0.002)
+    add_box(f"BB_{sn}_W", sb["x1"] - 0.015, sb["y1"], 0.0, sb["x1"], sb["y2"], 0.09, MAT_BASEBOARD, COL_ARCH, bevel=0.002)
+    add_box(f"BB_{sn}_S", sb["x1"], sb["y1"] - 0.015, 0.0, sb["x2"], sb["y1"], 0.09, MAT_BASEBOARD, COL_ARCH, bevel=0.002)
+    add_box(f"BB_{sn}_N", sb["x1"], sb["y2"], 0.0, sb["x2"], sb["y2"] + 0.015, 0.09, MAT_BASEBOARD, COL_ARCH, bevel=0.002)
 
 # Subtle electrical wall outlets (duplex power + data) & light switches
 def add_outlet(name, x, y, z=0.30, wall="W"):
@@ -575,12 +578,16 @@ def add_outlet(name, x, y, z=0.30, wall="W"):
             add_box(f"{name}_s{off:.2f}", ox + off - 0.013, oy + (0.009 if wall == "S" else -0.009) - 0.003, z - 0.014,
                     ox + off + 0.013, oy + (0.009 if wall == "S" else -0.009) + 0.003, z + 0.014, MAT_PRINTER_DARK, COL_ARCH)
 
-for idx, yy in enumerate([2.55, 4.20, 9.20, 10.05]):
-    add_outlet(f"Outlet_W_{idx}", 0.0, yy, 0.30 if yy < 8.4 else 1.13, "W")
-for idx, yy in enumerate([1.25, 4.10, 5.70, 7.30]):
-    add_outlet(f"Outlet_E_{idx}", RM_W, yy, 0.30, "E")
-add_outlet("Switch_Z3", 2.20, 8.62, 1.18, "W")
-add_outlet("Switch_Z2", RM_W, 3.16, 1.18, "E")
+for idx, dk in enumerate(CFG.get("desks", [])):
+    my_d = (dk["y1"] + dk["y2"]) / 2
+    if dk["facing"] == "W" and dk["x1"] < 0.2:
+        add_outlet(f"Outlet_W_{idx}", 0.0, my_d, 0.30, "W")
+    elif dk["facing"] == "E" and dk["x2"] > RM_W - 0.2:
+        add_outlet(f"Outlet_E_{idx}", RM_W, my_d, 0.30, "E")
+if CFG.get("pantry"):
+    p_tmp = CFG["pantry"]
+    add_outlet("Outlet_P1_Coffee", 0.0, p_tmp["coffee_y"], p_tmp["z_top"] + 0.23, "W")
+    add_outlet("Outlet_P1_Print", 0.0, p_tmp["printer_y"], p_tmp["z_top"] + 0.23, "W")
 
 # --- 2. Refined Drop Ceiling + Perimeter Cove Soffit LEDs + Sprinklers ---
 add_box("CeilingSlab", -0.15, -0.15, RM_H, RM_W + 0.15, RM_L + 0.15, RM_H + 0.06, MAT_CEIL, COL_CEIL)
@@ -594,12 +601,14 @@ while gy <= RM_L + 0.01:
     add_box(f"GridY_{gy:.1f}", 0.0, gy - 0.008, RM_H - 0.007, RM_W, gy + 0.008, RM_H, MAT_GRID, COL_CEIL)
     gy += 0.60
 
-# Sleek perimeter drywall cove soffits along West & East main hall (matches wa_f0.jpg!)
+# Sleek perimeter drywall cove soffits scaled cleanly to room bounds
 for side_name, x1, x2, strip_x, aim_x in [
     ("Cove_West_S", 0.0, 0.22, 0.215, 1.0),
     ("Cove_East_M", RM_W - 0.22, RM_W, RM_W - 0.215, -1.0),
 ]:
-    y1, y2 = (0.05, 5.95) if "West" in side_name else (3.08, 8.32)
+    y1, y2 = (0.05, min(5.95, RM_L - 0.6)) if "West" in side_name else (min(3.08, RM_L * 0.30), min(8.32, RM_L - 0.6))
+    if y2 <= y1 + 0.5:
+        continue
     add_box(side_name, x1, y1, RM_H - 0.14, x2, y2, RM_H, MAT_BASEBOARD, COL_CEIL, bevel=0.003)
     add_box(f"{side_name}_Lip", strip_x - 0.01, y1, RM_H - 0.04, strip_x + 0.01, y2, RM_H - 0.01, MAT_COVE_LED, COL_CEIL)
     cl = bpy.data.lights.new(f"CoveLight_{side_name}", "AREA")
@@ -616,13 +625,13 @@ for side_name, x1, x2, strip_x, aim_x in [
     co.visible_glossy = False
     link_obj(co, COL_LIGHTS)
 
-# Recessed 60x60 LED panels with slim brushed-aluminum bezel + focused spread
-LED_TILES = [
+# Recessed 60x60 LED panels clipped cleanly inside room bounds
+LED_TILES = [(lx, ly) for (lx, ly) in [
     (1.2, 1.8), (3.6, 1.8),
     (1.2, 4.2), (3.6, 4.2),
     (1.8, 6.6), (3.6, 6.6),
     (1.2, 9.6), (3.0, 9.6), (4.2, 9.6),
-]
+] if lx + 0.35 <= RM_W and ly + 0.35 <= RM_L]
 for idx, (lx, ly) in enumerate(LED_TILES):
     add_box(f"LED_Bezel_{idx}", lx - 0.292, ly - 0.292, RM_H - 0.011, lx + 0.292, ly + 0.292, RM_H - 0.001, MAT_ALUM, COL_CEIL)
     add_box(f"LED_Panel_{idx}", lx - 0.268, ly - 0.268, RM_H - 0.012, lx + 0.268, ly + 0.268, RM_H - 0.002, MAT_LED, COL_CEIL)
@@ -638,19 +647,19 @@ for idx, (lx, ly) in enumerate(LED_TILES):
     link_obj(lo, COL_LIGHTS)
 
 # Subtle 4-inch recessed circular downlight cans flanking central corridor
-for idx, (dx, dy) in enumerate([(2.1, 3.0), (2.1, 5.4), (2.1, 7.8), (3.3, 10.5)]):
+for idx, (dx, dy) in enumerate([(x, y) for (x, y) in [(2.1, 3.0), (2.1, 5.4), (2.1, 7.8), (3.3, 10.5)] if x + 0.15 <= RM_W and y + 0.15 <= RM_L]):
     add_cyl(f"Downlight_Trim_{idx}", (dx, dy, RM_H - 0.006), 0.058, 0.012, MAT_ALUM, COL_CEIL, segs=24)
     add_cyl(f"Downlight_Lens_{idx}", (dx, dy, RM_H - 0.009), 0.044, 0.006, MAT_LED, COL_CEIL, segs=24)
 
 # Chrome fire sprinklers + clean ceiling smoke detector
-for idx, (sx, sy) in enumerate([(1.5, 3.0), (3.3, 3.0), (2.7, 6.6), (3.6, 9.0)]):
+for idx, (sx, sy) in enumerate([(x, y) for (x, y) in [(1.5, 3.0), (3.3, 3.0), (2.7, 6.6), (3.6, 9.0)] if sx + 0.15 <= RM_W and sy + 0.15 <= RM_L]):
     add_cyl(f"Sprinkler_Ring_{idx}", (sx, sy, RM_H - 0.008), 0.032, 0.010, MAT_CHROME, COL_CEIL, segs=20)
     add_cyl(f"Sprinkler_Head_{idx}", (sx, sy, RM_H - 0.022), 0.012, 0.022, MAT_CHROME, COL_CEIL, segs=16)
-add_cyl("SmokeDet_Body", (2.4, 4.8, RM_H - 0.020), 0.058, 0.036, MAT_SOCKET_W, COL_CEIL, segs=24)
-add_cyl("SmokeDet_LED", (2.435, 4.8, RM_H - 0.039), 0.005, 0.004, MAT_RED_LED, COL_CEIL, segs=12)
+add_cyl("SmokeDet_Body", (RM_W * 0.5, RM_L * 0.42, RM_H - 0.020), 0.058, 0.036, MAT_SOCKET_W, COL_CEIL, segs=24)
+add_cyl("SmokeDet_LED", (RM_W * 0.5 + 0.035, RM_L * 0.42, RM_H - 0.039), 0.005, 0.004, MAT_RED_LED, COL_CEIL, segs=12)
 
 # Refined 4-way louvered AC vents
-VENT_TILES = [(1.8, 2.4), (3.0, 5.4), (3.6, 7.8), (3.6, 10.2)]
+VENT_TILES = [(vx, vy) for (vx, vy) in [(1.8, 2.4), (3.0, 5.4), (3.6, 7.8), (3.6, 10.2)] if vx + 0.35 <= RM_W and vy + 0.35 <= RM_L]
 for idx, (vx, vy) in enumerate(VENT_TILES):
     add_box(f"ACVent_Outer_{idx}", vx - 0.285, vy - 0.285, RM_H - 0.014, vx + 0.285, vy + 0.285, RM_H - 0.001, MAT_VENT, COL_CEIL, bevel=0.003)
     for k in range(3):
@@ -682,7 +691,7 @@ add_cyl("Lobby_Handle", (1.42, 0.045, 1.08), 0.015, 0.44, MAT_CHROME, COL_GLASS)
 add_box("Lobby_BackFloor", -0.5, -3.6, -0.05, RM_W + 0.5, 0.0, 0.0, make_principled("LobbyFloor", (0.14, 0.15, 0.16, 1.0), 0.28), COL_ARCH)
 add_box("Lobby_BackWall", -0.5, -3.6, 0.0, RM_W + 0.5, -3.5, RM_H, make_principled("LobbyBack", (0.08, 0.09, 0.11, 1.0), 0.72), COL_ARCH)
 
-bpy.ops.mesh.primitive_plane_add(size=1.0, location=(2.6, 17.5, 1.65), rotation=(math.pi / 2, 0, 0))
+bpy.ops.mesh.primitive_plane_add(size=1.0, location=(RM_W * 0.54, RM_L + 6.1, 1.65), rotation=(math.pi / 2, 0, 0))
 ext_plane = bpy.context.active_object
 ext_plane.name = "Exterior_Sunset_Plaza"
 ext_plane.scale = (20.0, 12.5, 1.0)
@@ -1039,16 +1048,19 @@ for dk in CFG["desks"]:
             import_glb_scaled(wglb, 1.30, (wx_off, wy_off, 0.0), 180.0 - cyaw, COL_CHARS, f"Worker_{wkey}")
 
 # --- 7. Hero Multi-Part Zone 4 Pantry Counter (P1) ---
-p1 = CFG["pantry"]
+p1 = CFG.get("pantry")
+if not p1:
+    print("[Pantry] Skipped (not defined in layout)")
+    p1 = {"x1": 0.02, "y1": 0.02, "x2": 0.04, "y2": 0.04, "z_top": -10.0, "sink_y": 0.0, "coffee_y": 0.0, "printer_y": 0.0}
 px1, py1, px2, py2, pz = p1["x1"], p1["y1"], p1["x2"], p1["y2"], p1["z_top"]
 add_box("P1_Plinth", px1, py1, 0.0, px2 - 0.04, py2, 0.08, MAT_BLACK_METAL, COL_FURN)
 add_box("P1_Cabinet", px1, py1, 0.08, px2, py2, pz - 0.032, MAT_OAK, COL_FURN, bevel=0.004)
 add_box("P1_Countertop", px1, py1, pz - 0.032, px2 + 0.015, py2, pz, MAT_OAK, COL_FURN, bevel=0.005, segs=3)
 # Slim brushed stainless backsplash strip
 add_box("P1_Backsplash", px1, py1, pz, px1 + 0.014, py2, pz + 0.16, MAT_BRUSHED_STEEL, COL_ARCH, bevel=0.002)
-for dy in (8.95, 9.45, 9.95):
+for k_d in (1, 2, 3):
+    dy = py1 + (py2 - py1) * (k_d / 4.0)
     add_box(f"P1_Seam_{dy:.2f}", px2 - 0.002, dy - 0.003, 0.10, px2 + 0.003, dy + 0.003, pz - 0.04, MAT_BLACK_METAL, COL_FURN)
-    # Recessed brushed-steel edge handle lip
     add_box(f"P1_EdgePull_{dy:.2f}", px2 - 0.004, dy - 0.16, pz - 0.068, px2 + 0.010, dy - 0.04, pz - 0.056, MAT_CHROME, COL_FURN, bevel=0.002)
 
 # Stainless sink + basket drain + smooth curved gooseneck faucet
@@ -1242,15 +1254,20 @@ print(f"[Saved] {SAVE_BLEND}")
 if MODE == "preview":
     scene.render.image_settings.file_format = "JPEG"
     scene.render.image_settings.quality = 94
-    shots = [
-        ("v3_01_entrance.jpg", 1.38, 0.55, 1.40, 8.0, -3.0),
-        ("v3_02_cabin.jpg", 2.15, 2.48, 1.40, 114.0, -4.0),
-        ("v3_03_hall_north.jpg", 2.25, 4.75, 1.40, 4.0, -3.0),
-        ("v3_04_sunset_cabin.jpg", 2.72, 9.05, 1.40, 36.0, -2.0),
-        ("v3_05_exec_closeup.jpg", 2.95, 9.25, 1.32, 32.0, -10.0),
-        ("v3_06_pantry_hero.jpg", 1.42, 8.55, 1.36, -48.0, -9.0),
-        ("v3_07_return_south.jpg", 2.18, 6.80, 1.40, 184.0, -3.0),
-    ]
+    if RM_L >= 10.5 and RM_W >= 4.7:
+        shots = [
+            ("v3_01_entrance.jpg", 1.38, 0.55, 1.40, 8.0, -3.0),
+            ("v3_02_cabin.jpg", 2.15, 2.48, 1.40, 114.0, -4.0),
+            ("v3_03_hall_north.jpg", 2.25, 4.75, 1.40, 4.0, -3.0),
+            ("v3_04_sunset_cabin.jpg", 2.72, 9.05, 1.40, 36.0, -2.0),
+            ("v3_05_exec_closeup.jpg", 2.95, 9.25, 1.32, 32.0, -10.0),
+            ("v3_06_pantry_hero.jpg", 1.42, 8.55, 1.36, -48.0, -9.0),
+            ("v3_07_return_south.jpg", 2.18, 6.80, 1.40, 184.0, -3.0),
+        ]
+    else:
+        # Dynamic preview stills sampled cleanly across any custom layout's camera keyframes
+        picks = sorted({round(i * (len(kfs) - 1) / min(5, max(1, len(kfs) - 1))) for i in range(min(6, len(kfs)))})
+        shots = [(f"v3_{idx+1:02d}_kf.jpg", kfs[pi][1], kfs[pi][2], cam_cfg["eye_height_z"], kfs[pi][3], kfs[pi][4]) for idx, pi in enumerate(picks)]
     scene.render.resolution_x = 720
     scene.render.resolution_y = 1280
     cam_obj.animation_data_clear()

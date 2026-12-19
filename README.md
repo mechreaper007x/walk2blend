@@ -6,6 +6,7 @@
 
 Zero drifting desks. Zero swimming carpet. Zero hallucinated ladders. Zero duplicate people.
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/mechreaper007x/walk2blend/blob/main/notebooks/walk2blend_demo.ipynb)
 [![CI](https://github.com/mechreaper007x/walk2blend/actions/workflows/ci.yml/badge.svg)](https://github.com/mechreaper007x/walk2blend/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Blender 4.2 Cycles](https://img.shields.io/badge/Blender-4.2.3%20Cycles-orange.svg)](https://www.blender.org/)
@@ -99,6 +100,9 @@ flowchart LR
 
 ## 3 Ways to Use `walk2blend`
 
+### 0. Zero-Install 1-Click Trial (Google Colab T4)
+Click the **Open in Colab** badge at the top of this page to launch [notebooks/walk2blend_demo.ipynb](notebooks/walk2blend_demo.ipynb) — renders photoreal Blender 4.2.3 previews of either `office_v3` or `studio_apartment` on a free T4 in ~70 seconds with zero local install.
+
 ### 1. Standalone CLI
 ```bash
 git clone https://github.com/mechreaper007x/walk2blend.git
@@ -112,6 +116,11 @@ Run the pipeline step by step:
 ```bash
 # 1. Inspect source video frames & metadata
 walk2blend scan input.mp4 --out scan_out --step 1.0
+
+# 1b. Auto-draft layout.json from contact sheets (zero-key prompt pack, or --mode gemini with GEMINI_API_KEY)
+walk2blend draft --sheets scan_out/scan_*.jpg --duration 42.84 --out draft_prompt.md --mode prompt
+# Optional: import real COLMAP 6-DoF camera tracking instead of manual keyframes
+walk2blend colmap --images-txt sparse/0/images.txt --layout examples/office_v3/layout.json --out layout.json
 
 # 2. Validate layout JSON & check camera collisions (0 collisions required)
 walk2blend validate examples/office_v3/layout.json --clearance 0.20
@@ -172,26 +181,26 @@ Add [mcp_server/mcp_config.example.json](mcp_server/mcp_config.example.json) to 
 }
 ```
 
-**8 exposed MCP tools:** `check_environment`, `scan_source_video`, `validate_layout_path`, `generate_office_textures`, `package_render_bundle`, `check_colab_status`, `fetch_colab_mp4`, `mux_and_qc_video`.
+**10 exposed MCP tools:** `check_environment`, `scan_source_video`, `draft_layout_from_sheets`, `import_colmap_camera`, `validate_layout_path`, `generate_office_textures`, `package_render_bundle`, `check_colab_status`, `fetch_colab_mp4`, `mux_and_qc_video`.
 
 ---
 
 ## Honest Limitations (and Great PR Ideas!)
 
 Engineering honesty beats hype:
-- **Camera path is hand-keyframed** (`24` smooth Bezier points matched to timestamps), not COLMAP 6-DoF photogrammetry-tracked to raw handheld shake.
+- **`draft` uses Gemini Vision (env var `GEMINI_API_KEY`) or a zero-key prompt pack** — always review the drafted `layout.json` before rendering.
 - **Included `.glb` workers are static poses** (no Mixamo/rigged typing or blinking yet).
 - **Per-frame OIDN at `20` samples** can show faint shimmer on smooth metallic gradients in motion (e.g., silver laptop lids).
-- **Built-in scene preset is currently modern offices** (`build_scene_v3.py` — rooms, glass partitions, cove LEDs, desks, pantry, PolyHaven plaster/oak).
+- **Two included presets (`office_v3`, `studio_apartment`)** share the modern minimalist ArchViz builder (`build_scene_v3.py`).
 
 ## Roadmap / Good First Issues
 
-- [ ] **`--colmap` camera importer** — drive `WalkCam` straight from a `COLMAP` / `Blender Tracker` solve of the raw video
-- [ ] **More room presets** — apartment, retail store, café, studio, hallway
-- [ ] **Auto-floorplan extractor** — draft `layout.json` automatically from a video using depth estimation + VLM
-- [ ] **Temporal denoising pass** — post-render multi-frame denoise (`hqdn3d` / Blender temporal)
-- [ ] **Video-to-video restyle hook** — optional low-strength Wan VACE / Runway pass guided by the locked 3D render
-- [ ] **Rigged idle character presets** — Mixamo / CC0 animated office workers
+- [x] **`walk2blend colmap`** — COLMAP `images.txt` 6-DoF camera trajectory importer (`#1`)
+- [x] **`walk2blend draft`** — contact-sheet → collision-repaired `layout.json` generator
+- [x] **1-click Google Colab notebook** (`notebooks/walk2blend_demo.ipynb`)
+- [ ] **More room presets** — retail store, café, loft, hallway (`#2`)
+- [ ] **Temporal denoising pass** — post-render multi-frame denoise (`hqdn3d` / Blender temporal) (`#3`)
+- [ ] **Rigged idle character presets** — Mixamo / CC0 animated office workers (`#4`)
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) if you want to claim one!
 

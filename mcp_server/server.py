@@ -13,6 +13,8 @@ if REPO_ROOT not in sys.path:
 
 from walk2blend.bundle_for_colab import package_bundle  # noqa: E402
 from walk2blend.colab_wait_fetch import wait_and_fetch  # noqa: E402
+from walk2blend.colmap_import import import_colmap_into_layout  # noqa: E402
+from walk2blend.draft_layout import draft_layout  # noqa: E402
 from walk2blend.generate_textures import generate_textures  # noqa: E402
 from walk2blend.mux_and_qc import mux_and_qc  # noqa: E402
 from walk2blend.scan_video import scan_video  # noqa: E402
@@ -122,6 +124,40 @@ def mux_and_qc_video(
 ) -> str:
     """Mux original stereo AAC audio (+faststart), run black/glitch scan, and export a 10-frame QC sheet."""
     return json.dumps(mux_and_qc(silent_mp4_path, audio_source_path, output_mp4_path, qc_dir), indent=2)
+
+
+@mcp.tool()
+def draft_layout_from_sheets(
+    duration_s: float,
+    out_path: str,
+    sheet_paths_json: str = "[]",
+    mode: str = "prompt",
+    model: str = "gemini-2.5-flash",
+) -> str:
+    """Auto-draft a collision-checked layout.json from video contact sheets (zero-key prompt pack or GEMINI_API_KEY)."""
+    sheets = json.loads(sheet_paths_json) if sheet_paths_json else []
+    return json.dumps(draft_layout(sheets, duration_s, out_path, mode=mode, model=model), indent=2)
+
+
+@mcp.tool()
+def import_colmap_camera(
+    images_txt_path: str,
+    layout_json_path: str,
+    output_json_path: str = "",
+    scale: float = 1.0,
+    origin_x: float = 1.4,
+    origin_y: float = 0.6,
+    rotate_deg: float = 0.0,
+    max_keyframes: int = 48,
+) -> str:
+    """Convert real COLMAP 6-DoF camera poses (images.txt) into walk2blend Z-up camera keyframes."""
+    return json.dumps(
+        import_colmap_into_layout(
+            images_txt_path, layout_json_path, output_json_path, scale,
+            (origin_x, origin_y), rotate_deg, max_keyframes=max_keyframes,
+        ),
+        indent=2,
+    )
 
 
 def main():
