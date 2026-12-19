@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+
+# Secrets & auth
+.env
+*.pem
+*.key
+*credentials*.json
+*token*.json
+*oauth*.json
+
+# Heavy media / scratch renders
+*.mp4
+*.mov
+*.MOV
+*.blend
+*.blend1
+*.zip
+*.log
+scan_out/
+qc_out/
+out/
+frames/
+
+# OS
+.DS_Store
+Thumbs.db

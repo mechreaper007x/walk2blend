@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python modules
+        run: python -m compileall -q walk2blend mcp_server .agents/skills/walk2blend/scripts
+      - name: Validate example layout JSON (collision audit)
+        run: python -m walk2blend.cli validate examples/office_v3/layout.json --clearance 0.20 --samples 24
+      - name: Secret hygiene scan
+        run: |
+          python -c "
+          import os, re, sys
+          pat = re.compile(r'(hf_[A-Za-z0-9]{10,}|KGAT_[A-Za-z0-9]{10,}|wl_live_[A-Za-z0-9]{10,}|nvapi-[A-Za-z0-9]{10,}|4/0Ab[A-Za-z0-9_-]{10,})')
+          bad = []
+          for r, ds, fs in os.walk('.'):
+              ds[:] = [d for d in ds if d != '.git']
+              for fn in fs:
+                  if fn.endswith(('.py', '.md', '.json', '.yml', '.toml')):
+                      p = os.path.join(r, fn)
+                      if pat.search(open(p, encoding='utf-8', errors='ignore').read()):
+                          bad.append(p)
+          assert not bad, f'Secrets found: {bad}'
+          print('Secret scan clean.')
+          "

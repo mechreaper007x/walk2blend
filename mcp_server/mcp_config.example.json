@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "walk2blend": {
+      "command": "python",
+      "args": [
+        "/absolute/path/to/walk2blend/mcp_server/server.py"
+      ]
+    }
+  }
+}
