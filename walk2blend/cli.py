@@ -6,13 +6,6 @@ import shutil
 import subprocess
 import sys
 
-from .bundle_for_colab import package_bundle
-from .colab_wait_fetch import wait_and_fetch
-from .generate_textures import generate_textures
-from .mux_and_qc import mux_and_qc
-from .scan_video import scan_video
-from .validate_layout import validate_layout
-
 
 def _cmd_env(_args):
     info = {
@@ -86,21 +79,27 @@ def main(argv=None):
     if args.cmd == "env":
         _cmd_env(args)
     elif args.cmd == "scan":
+        from .scan_video import scan_video
         print(json.dumps(scan_video(args.video, args.out, step_s=args.step), indent=2))
     elif args.cmd == "validate":
+        from .validate_layout import validate_layout
         res = validate_layout(args.layout, clearance_m=args.clearance, samples_per_seg=args.samples)
         print(json.dumps(res, indent=2))
         raise SystemExit(0 if res["ok"] else 1)
     elif args.cmd == "textures":
+        from .generate_textures import generate_textures
         print(json.dumps(generate_textures(args.out, carpet_tone=args.carpet_tone), indent=2))
     elif args.cmd == "bundle":
+        from .bundle_for_colab import package_bundle
         print(json.dumps(package_bundle(args.layout, args.textures, args.assets, args.out, args.script), indent=2))
     elif args.cmd == "fetch":
+        from .colab_wait_fetch import wait_and_fetch
         print(json.dumps(wait_and_fetch(
             args.session, args.remote, args.out, args.expected_frames,
             poll_seconds=args.poll_seconds, max_attempts=args.max_attempts, remote_frames_dir=args.frames_dir,
         ), indent=2))
     elif args.cmd == "qc":
+        from .mux_and_qc import mux_and_qc
         print(json.dumps(mux_and_qc(args.video, args.audio, args.out, args.qc_dir), indent=2))
 
 
