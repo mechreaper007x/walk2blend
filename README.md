@@ -6,11 +6,13 @@
 
 Zero drifting desks. Zero swimming carpet. Zero hallucinated ladders. Zero duplicate people.
 
+[![CI](https://github.com/mechreaper007x/walk2blend/actions/workflows/ci.yml/badge.svg)](https://github.com/mechreaper007x/walk2blend/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Blender 4.2 Cycles](https://img.shields.io/badge/Blender-4.2.3%20Cycles-orange.svg)](https://www.blender.org/)
 [![Google Colab T4](https://img.shields.io/badge/Render-Colab%20T4%20Free-yellow.svg)](https://colab.research.google.com/)
 [![MCP Server](https://img.shields.io/badge/MCP-FastMCP%20Ready-blueviolet.svg)](mcp_server/server.py)
 [![Agent Skill](https://img.shields.io/badge/AI%20Skill-SKILL.md-0ea5e9.svg)](.agents/skills/walk2blend/SKILL.md)
+[![GitHub Stars](https://img.shields.io/github/stars/mechreaper007x/walk2blend?style=social)](https://github.com/mechreaper007x/walk2blend)
 
 <br>
 
@@ -99,7 +101,7 @@ flowchart LR
 
 ### 1. Standalone CLI
 ```bash
-git clone https://github.com/<your-username>/walk2blend.git
+git clone https://github.com/mechreaper007x/walk2blend.git
 cd walk2blend
 pip install -e .
 uv tool install google-colab-cli
